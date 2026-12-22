@@ -9,6 +9,18 @@ assembles the ROM.
 
     make NESASM=path/to/nesasm
 
+## Running
+The `web/` folder runs the ROM in the browser with
+[jsnes](https://github.com/bfirsh/jsnes).
+
+    (cd web && npm install)
+    ./run.sh
+
+To check the output without a browser, save a contact sheet of
+every 2nd frame:
+
+    cd web && node snapshot.mjs ../nes3d.nes frames.png 128 2
+
 ## Software renderer
 For precise pixel control, a purpose built software renderer purely
 in python is included.
