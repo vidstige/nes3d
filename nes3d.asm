@@ -6,12 +6,36 @@
   .inesmap 0                    ; NROM
   .inesmir 1
 
+  .zp
+LookupPointer .rs 2
+Counter       .rs 1
+
+  .code
   .bank 0
   .org $C000
 
 RESET:
   SEI
   CLD
+  LDX #$FF
+  TXS
+  INX
+  STX $2000                     ; NMI off
+  STX $2001                     ; rendering off
+  BIT $2002
+VBlankWait1:                    ; PPU needs two frames to warm up
+  BIT $2002
+  BPL VBlankWait1
+
+  LDA #$FF                      ; y = $FF hides a sprite
+HideSprites:
+  STA $0200, X
+  INX
+  BNE HideSprites
+
+VBlankWait2:
+  BIT $2002
+  BPL VBlankWait2
 
 LoadPalettes:
   LDA $2002                     ; reset PPU address latch
@@ -134,10 +158,3 @@ PaletteData:
   .incbin "gen/image-0000.chr"
   .org $1000
   .incbin "gen/image-1000.chr"
-
-Counter:
-  .rs 1
-
-  .zp
-LookupPointer:
-  .rs 2
