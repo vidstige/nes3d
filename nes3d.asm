@@ -106,7 +106,7 @@ SpriteLoop:
 
   ;; Next write happens right after an NMI, so a DMA never sees a
   ;; half written table.
-  LDX #$03                      ; frames per pose
+  LDX #$06                      ; frames per pose
 WaitFrame:
   LDA Frames
 WaitNMI:
