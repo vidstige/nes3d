@@ -2,6 +2,13 @@
 
 Displays 3D model on a Nintendo Entertainment System (NES)
 
+## Building
+Needs Python 3 and [nesasm](https://github.com/camsaul/nesasm). The
+Makefile creates a venv in `gen/venv`, renders the frames and
+assembles the ROM.
+
+    make NESASM=path/to/nesasm
+
 ## Software renderer
 For precise pixel control, a purpose built software renderer purely
 in python is included.
