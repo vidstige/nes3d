@@ -9,6 +9,7 @@
   .zp
 LookupPointer .rs 2
 Counter       .rs 1
+Frames        .rs 1             ; incremented by NMI
 
   .code
   .bank 0
@@ -103,16 +104,16 @@ SpriteLoop:
   CPY #$40
   BNE SpriteLoop
 
-  LDY #$00
-Idle:
-  LDX #$00
-Idle2:
-  INX
-  CPX #$50
-  BNE Idle2
-  INY
-  CPY #$ff
-  BNE Idle
+  ;; Next write happens right after an NMI, so a DMA never sees a
+  ;; half written table.
+  LDX #$03                      ; frames per pose
+WaitFrame:
+  LDA Frames
+WaitNMI:
+  CMP Frames
+  BEQ WaitNMI
+  DEX
+  BNE WaitFrame
 
   CLC
   LDA LookupPointer
@@ -134,6 +135,7 @@ NMI:
   STA $2003
   LDA #$02
   STA $4014
+  INC Frames
   PLA
   RTI
 
