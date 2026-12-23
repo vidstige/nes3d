@@ -1,10 +1,14 @@
 // Runs a ROM headless and saves every nth frame as a PNG contact sheet.
-// Usage: node snapshot.mjs rom.nes out.png [frames] [every]
+// Usage: node snapshot.mjs rom.nes out.png [frames] [every] [crop] [press]
+// crop is 'full' or 'center' (the 128x128 around the sprites); press
+// lists frames at which to tap A, comma separated.
 import fs from 'fs';
 import zlib from 'zlib';
 import * as jsnes from 'jsnes';
 
-const [rom, out, total = 600, every = 20] = process.argv.slice(2);
+const [rom, out, total = 600, every = 20, crop = 'full', press = '']
+  = process.argv.slice(2);
+const taps = press.split(',').filter(Boolean).map(Number);
 const W = 256, H = 240;
 
 function crc32(buf) {
@@ -40,20 +44,25 @@ let last;
 const nes = new jsnes.NES({ onFrame: b => { last = b.slice(); } });
 nes.loadROM(fs.readFileSync(rom).toString('binary'));
 for (let i = 1; i <= total; i++) {
+  if (taps.includes(i)) nes.buttonDown(1, jsnes.Controller.BUTTON_A);
+  if (taps.includes(i - 2)) nes.buttonUp(1, jsnes.Controller.BUTTON_A);
   nes.frame();
   if (i % every === 0) frames.push(last);
 }
 
-// Crop to the center 128x128 where the sprites are, 8 per row.
-const C = 128, x0 = 64, y0 = 64, cols = 8;
+const [cw, ch, x0, y0, cols] =
+  crop === 'center' ? [128, 128, 64, 64, 8] : [W, H, 0, 0, 4];
 const rows = Math.ceil(frames.length / cols);
-const sheet = Buffer.alloc(C * cols * C * rows * 3);
+const sheet = Buffer.alloc(cw * cols * ch * rows * 3);
 frames.forEach((f, n) => {
-  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
     const p = f[(y + y0) * W + x + x0]; // 0xBBGGRR
-    const o = ((Math.floor(n / cols) * C + y) * C * cols + (n % cols) * C + x) * 3;
-    sheet[o] = p & 0xff; sheet[o + 1] = (p >> 8) & 0xff; sheet[o + 2] = (p >> 16) & 0xff;
+    const row = Math.floor(n / cols) * ch + y;
+    const o = (row * cw * cols + (n % cols) * cw + x) * 3;
+    sheet[o] = p & 0xff;
+    sheet[o + 1] = (p >> 8) & 0xff;
+    sheet[o + 2] = (p >> 16) & 0xff;
   }
 });
-fs.writeFileSync(out, png(sheet, C * cols, C * rows));
+fs.writeFileSync(out, png(sheet, cw * cols, ch * rows));
 console.log(`${frames.length} frames -> ${out}`);
