@@ -3,7 +3,7 @@
 Spinning around a 5-fold axis repeats every 72 degrees, and the mirror
 planes through that axis make the second half of each period the
 mirror image of the first. Uses as many frames per period as fit
-beside the background's tiles. Usage: lossless.py OUT_DIR
+beside the studio background's tiles. Usage: lossless.py OUT_DIR
 """
 from __future__ import annotations
 import os
@@ -20,7 +20,7 @@ from obj_io import load_obj
 from raster import render
 from rotation import orbit, rotation
 from shades import quantize, thresholds
-from ripple import ripple
+from studio import studio
 
 MAX_FRAMES = 60
 
@@ -42,7 +42,7 @@ def encode(mesh: Mesh, n: int) -> Encoding:
 def main(out_dir: str):
     path = os.path.join(os.path.dirname(__file__), 'icosaedron.obj')
     mesh = five_fold_up(unit(load_obj(path)))
-    nt = nametable(ripple())
+    nt = nametable(studio())
     budget = sprite_budget(len(nt.tiles))
     encodings = (encode(mesh, n) for n in range(MAX_FRAMES, 0, -2))
     tiles, placements = next(e for e in encodings if len(e[0]) <= budget)

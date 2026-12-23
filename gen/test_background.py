@@ -3,6 +3,7 @@ import pytest
 from background import BACKDROP
 from nametable import nametable
 from ripple import ripple, squares
+from studio import studio
 
 
 def displayed(bg) -> np.ndarray:
@@ -11,7 +12,7 @@ def displayed(bg) -> np.ndarray:
     return np.array(bg.colors)[4 * pal + bg.pixels]
 
 
-@pytest.mark.parametrize('make', [ripple])
+@pytest.mark.parametrize('make', [studio, ripple])
 def test_names_reassemble_background(make):
     bg = make()
     nt = nametable(bg)
@@ -19,10 +20,15 @@ def test_names_reassemble_background(make):
     assert (tiles.transpose(0, 2, 1, 3).reshape(240, 256) == bg.pixels).all()
 
 
-@pytest.mark.parametrize('make', [ripple])
+@pytest.mark.parametrize('make', [studio, ripple])
 def test_every_palette_starts_with_backdrop(make):
     # $3F10 mirrors $3F00 and color 0 of each palette shows the backdrop
     assert make().colors[::4] == [BACKDROP] * 4
+
+
+def test_studio_tile_rows_repeat_one_tile():
+    nt = nametable(studio())
+    assert (nt.names == nt.names[:, :1]).all()
 
 
 def test_ripple_swapped_palettes_show_the_checkerboard():
