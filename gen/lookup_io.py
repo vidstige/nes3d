@@ -5,6 +5,7 @@ the 32 sprites, row by row.
 """
 from __future__ import annotations
 from typing import List
+from chr_io import tile_number
 from tiles import Placement
 
 
@@ -13,8 +14,10 @@ def attributes(p: Placement) -> int:
 
 
 def write_lookup(frames: List[List[Placement]]) -> bytes:
-    return bytes(b for f in frames for p in f for b in (p.tile, attributes(p)))
+    return bytes(b for f in frames for p in f
+                 for b in (tile_number(p.tile), attributes(p)))
 
 
-def write_inc(frames: int, delay: int) -> str:
-    return 'FRAMES = {}\nFRAME_DELAY = {}\n'.format(frames, delay)
+def write_inc(frames: int, delay: int, themes: int) -> str:
+    return 'FRAMES = {}\nFRAME_DELAY = {}\nTHEMES = {}\n'.format(
+        frames, delay, themes)
