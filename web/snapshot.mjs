@@ -5,6 +5,7 @@
 import fs from 'fs';
 import zlib from 'zlib';
 import * as jsnes from 'jsnes';
+import { usePalette } from './palette.js';
 
 const [rom, out, total = 600, every = 20, crop = 'full', press = '']
   = process.argv.slice(2);
@@ -42,7 +43,8 @@ function png(rgb, w, h) {
 const frames = [];
 let last;
 const nes = new jsnes.NES({ onFrame: b => { last = b.slice(); } });
-nes.loadROM(fs.readFileSync(rom).toString('binary'));
+nes.loadROM(fs.readFileSync(rom));
+usePalette(nes);
 for (let i = 1; i <= total; i++) {
   if (taps.includes(i)) nes.buttonDown(1, jsnes.Controller.BUTTON_A);
   if (taps.includes(i - 2)) nes.buttonUp(1, jsnes.Controller.BUTTON_A);

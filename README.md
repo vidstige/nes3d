@@ -12,8 +12,9 @@ and assembles one NROM image per animation into `build/`.
 
 ## Running
 The `web/` folder runs a ROM in the browser with
-[jsnes](https://github.com/bfirsh/jsnes). Add `?rom=torus` to the URL
-for the torus.
+[jsnes](https://github.com/bfirsh/jsnes), with colors from a
+synthesized NTSC palette (`web/palette.js`) so they match real hardware.
+Add `?rom=torus` to the URL for the torus.
 
     (cd web && npm install)
     ./run.sh

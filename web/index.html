@@ -3,19 +3,44 @@
   <head>
     <title>nes3d</title>
     <script src="node_modules/jsnes/dist/jsnes.min.js"></script>
+    <style>
+      canvas { width: 512px; height: 480px; image-rendering: pixelated; }
+    </style>
   </head>
   <body>
-    <div id="nes" style="width: 512px; height: 480px"></div>
-    <script>
-      const browser = new jsnes.Browser({
-        container: document.getElementById('nes'),
-        onError: console.error,
+    <canvas width="256" height="240"></canvas>
+    <script type="module">
+      import { usePalette } from './palette.js';
+
+      // A plain frame loop instead of jsnes.Browser, whose audio underrun
+      // handler runs extra frames and stalls the picture.
+      const FRAME = 1000 / 60.0988;
+      const ctx = document.querySelector('canvas').getContext('2d');
+      const image = ctx.createImageData(256, 240);
+      const pixels = new Uint32Array(image.data.buffer);
+      const nes = new jsnes.NES({
+        onFrame: b => {
+          for (let i = 0; i < b.length; i++) pixels[i] = 0xff000000 | b[i];
+        },
       });
+
+      let last;
+      function tick(now) {
+        last ??= now;
+        // after a hidden tab, resume rather than catch up
+        const n = Math.min(Math.floor((now - last) / FRAME), 4);
+        for (let i = 0; i < n; i++) nes.frame();
+        last = n === 4 ? now : last + n * FRAME;
+        ctx.putImageData(image, 0, 0);
+        requestAnimationFrame(tick);
+      }
+
       // ?rom=torus picks build/torus.nes
       const rom = new URLSearchParams(location.search).get('rom');
-      const url = `../build/${rom || 'icosahedron'}.nes`;
-      jsnes.Browser.loadROMFromURL(url, (err, data) =>
-        err ? console.error(err) : browser.loadROM(data));
+      const data = await fetch(`../build/${rom || 'icosahedron'}.nes`);
+      nes.loadROM(await data.arrayBuffer());
+      usePalette(nes);
+      requestAnimationFrame(tick);
     </script>
   </body>
 </html>

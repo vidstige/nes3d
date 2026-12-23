@@ -2,6 +2,7 @@
   "name": "nes3d-web",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "dependencies": {
     "jsnes": "^3.1.0"
   }
