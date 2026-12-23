@@ -5,14 +5,15 @@ Displays 3D model on a Nintendo Entertainment System (NES)
 ## Building
 Needs Python 3 and [nesasm](https://github.com/camsaul/nesasm). The
 Makefile creates a venv in `gen/venv`, renders and encodes the frames
-and assembles the NROM image into `build/`.
+and assembles one NROM image per animation into `build/`.
 
     make NESASM=path/to/nesasm
     make test
 
 ## Running
 The `web/` folder runs a ROM in the browser with
-[jsnes](https://github.com/bfirsh/jsnes).
+[jsnes](https://github.com/bfirsh/jsnes). Add `?rom=torus` to the URL
+for the torus.
 
     (cd web && npm install)
     ./run.sh
@@ -20,7 +21,7 @@ The `web/` folder runs a ROM in the browser with
 To check the output without a browser, save a contact sheet of
 every 2nd frame:
 
-    cd web && node snapshot.mjs ../build/icosahedron.nes frames.png 128 2
+    cd web && node snapshot.mjs ../build/torus.nes frames.png 128 2
 
 ## How it works
 The picture is a 4x8 grid of 8x16 sprites, 64x64 pixels with three
@@ -39,6 +40,10 @@ than rendering, so they match exactly and cost no extra tiles.
 - `lossless.py` spins the icosahedron around a 5-fold axis. The view
   repeats every 72 degrees, so 60 frames per period give 1.2 degree
   steps at 60 fps, in 245 distinct tiles.
+- `lossy.py` spins a tilted torus in 96 frames at 60 fps, which
+  needs 559 distinct tiles. Lloyd iterations pick the 256 tiles and
+  flips that minimize the squared luminance error, see `cluster.py`.
+  About 4% of pixels end up off.
 
 ## Milestones
 Video of nes3d running on actual [NES Hardware](milestones/hardware.mp4)

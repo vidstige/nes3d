@@ -4,6 +4,7 @@ from mesh import Mesh, face_normals, transformed
 from obj_io import load_obj
 from raster import render
 from rotation import rotation
+from torus import torus
 
 
 def outward(mesh: Mesh) -> bool:
@@ -21,6 +22,15 @@ def square(z: float) -> Mesh:
 def test_icosahedron_normals_point_outward():
     path = os.path.join(os.path.dirname(__file__), 'icosaedron.obj')
     assert outward(load_obj(path))
+
+
+def test_torus_normals_point_away_from_tube_center():
+    mesh = torus(1, 0.25, 16, 8)
+    centers = mesh.vertices[mesh.faces].mean(1)
+    ring = centers * [1, 1, 0]
+    ring /= np.linalg.norm(ring, axis=1, keepdims=True)
+    away = np.einsum('ij,ij->i', face_normals(mesh), centers - ring)
+    assert (away > 0).all()
 
 
 def test_square_facing_camera_covers_its_pixels_exactly():
