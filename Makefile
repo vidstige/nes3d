@@ -1,20 +1,26 @@
 NESASM ?= nesasm
-ASSETS = gen/image-0000.chr gen/image-1000.chr gen/lookup.bin
+PYTHON = gen/venv/bin/python
+SOURCES = $(wildcard gen/*.py)
 
-nes3d.nes: nes3d.asm $(ASSETS)
-	$(NESASM) nes3d.asm
+all: build/icosahedron.nes
 
-# main.py writes all assets in one go
-gen/lookup.bin: gen/*.py gen/icosaedron.obj | gen/venv
-	cd gen && venv/bin/python main.py
+# nesasm finds the included assets through NES_INCLUDE
+build/%.nes: nes3d.asm build/%/lookup.bin
+	NES_INCLUDE=build/$* $(NESASM) nes3d.asm
+	mv nes3d.nes $@
+	rm -f nes3d.fns
 
-gen/image-%.chr: gen/lookup.bin ;
+build/icosahedron/lookup.bin: $(SOURCES) gen/icosaedron.obj | gen/venv
+	$(PYTHON) gen/lossless.py build/icosahedron
 
 gen/venv:
 	python3 -m venv gen/venv
-	gen/venv/bin/pip install numpy
+	gen/venv/bin/pip install -r gen/requirements.txt
+
+test: | gen/venv
+	$(PYTHON) -m pytest -q gen
 
 clean:
-	rm -f nes3d.nes nes3d.fns $(ASSETS)
+	rm -rf build
 
-.PHONY: clean
+.PHONY: all test clean

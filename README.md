@@ -4,13 +4,14 @@ Displays 3D model on a Nintendo Entertainment System (NES)
 
 ## Building
 Needs Python 3 and [nesasm](https://github.com/camsaul/nesasm). The
-Makefile creates a venv in `gen/venv`, renders the frames and
-assembles the ROM.
+Makefile creates a venv in `gen/venv`, renders and encodes the frames
+and assembles the NROM image into `build/`.
 
     make NESASM=path/to/nesasm
+    make test
 
 ## Running
-The `web/` folder runs the ROM in the browser with
+The `web/` folder runs a ROM in the browser with
 [jsnes](https://github.com/bfirsh/jsnes).
 
     (cd web && npm install)
@@ -19,30 +20,25 @@ The `web/` folder runs the ROM in the browser with
 To check the output without a browser, save a contact sheet of
 every 2nd frame:
 
-    cd web && node snapshot.mjs ../nes3d.nes frames.png 128 2
+    cd web && node snapshot.mjs ../build/icosahedron.nes frames.png 128 2
 
-## Software renderer
-For precise pixel control, a purpose built software renderer purely
-in python is included.
+## How it works
+The picture is a 4x8 grid of 8x16 sprites, 64x64 pixels with three
+shades plus transparent. The ROM holds at most 256 sprite tiles, and
+for every frame a table of which tile each sprite shows and whether it
+is flipped. The main loop copies the next table into sprite memory
+right after each vblank.
 
-## Layout
-Once all full color 3D frames at target resolution has been
-rendered, it's
+`gen/` renders the frames with a small flat shaded rasterizer, with
+the light at the camera. The camera orbits the model's y axis, and
+the model is oriented so that symmetry does most of the work: with
+x = 0 as a mirror plane, the second half of each period is the first
+half flipped left-right. Those frames are built by mirroring rather
+than rendering, so they match exactly and cost no extra tiles.
 
-1. Tiled into 8x16 tiles
-2. Similar tiles are found
-3. Similar tiles are merged
-4. Tiles are adjusted for optimal fit to desired frames
-
-Finally, the color space is stretched to utlize the four bits to
-the maximum extent, and then lastly downsampled to four bits. When
-the bitmap data has been computed, it's saved into two chr files
-understood by the assembler - One for the low bank and one for the
-high bank.
-
-### Assembler program
-The assembler program animates the frames, and for each frame loads
-the lookup table and arranges the tiles accordingly.
+- `lossless.py` spins the icosahedron around a 5-fold axis. The view
+  repeats every 72 degrees, so 60 frames per period give 1.2 degree
+  steps at 60 fps, in 245 distinct tiles.
 
 ## Milestones
 Video of nes3d running on actual [NES Hardware](milestones/hardware.mp4)

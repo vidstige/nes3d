@@ -1,0 +1,20 @@
+"""Writes per frame sprite tables and the constants nes3d.asm includes.
+
+Each frame is 64 bytes: a tile number and an attribute byte for each of
+the 32 sprites, row by row.
+"""
+from __future__ import annotations
+from typing import List
+from tiles import Placement
+
+
+def attributes(p: Placement) -> int:
+    return p.vflip << 7 | p.hflip << 6
+
+
+def write_lookup(frames: List[List[Placement]]) -> bytes:
+    return bytes(b for f in frames for p in f for b in (p.tile, attributes(p)))
+
+
+def write_inc(frames: int, delay: int) -> str:
+    return 'FRAMES = {}\nFRAME_DELAY = {}\n'.format(frames, delay)

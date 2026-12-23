@@ -11,7 +11,10 @@
         container: document.getElementById('nes'),
         onError: console.error,
       });
-      jsnes.Browser.loadROMFromURL('../nes3d.nes', (err, data) =>
+      // ?rom=torus picks build/torus.nes
+      const rom = new URLSearchParams(location.search).get('rom');
+      const url = `../build/${rom || 'icosahedron'}.nes`;
+      jsnes.Browser.loadROMFromURL(url, (err, data) =>
         err ? console.error(err) : browser.loadROM(data));
     </script>
   </body>

@@ -6,6 +6,8 @@
   .inesmap 0                    ; NROM
   .inesmir 1
 
+  .include "anim.inc"           ; FRAMES, FRAME_DELAY
+
   .zp
 LookupPointer .rs 2
 Counter       .rs 1
@@ -106,7 +108,7 @@ SpriteLoop:
 
   ;; Next write happens right after an NMI, so a DMA never sees a
   ;; half written table.
-  LDX #$06                      ; frames per pose
+  LDX #FRAME_DELAY
 WaitFrame:
   LDA Frames
 WaitNMI:
@@ -125,7 +127,7 @@ WaitNMI:
 
   INC Counter
   LDA Counter
-  CMP #$10
+  CMP #FRAMES
   BNE Forever
   JMP Init
 
@@ -144,7 +146,7 @@ NMI:
 
 ;; One 64 byte entry per frame: (tile, attributes) for each of 32 sprites.
 Lookup:
-  .incbin "gen/lookup.bin"
+  .incbin "lookup.bin"
 
 PaletteData:
   .db $30,$31,$32,$33,$0F,$35,$36,$37,$0F,$39,$3A,$3B,$0F,$3D,$3E,$0F
@@ -157,6 +159,6 @@ PaletteData:
 
   .bank 2
   .org $0000
-  .incbin "gen/image-0000.chr"
+  .incbin "chr0.chr"
   .org $1000
-  .incbin "gen/image-1000.chr"
+  .incbin "chr1.chr"
