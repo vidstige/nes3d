@@ -59,9 +59,12 @@ half flipped left-right. Those frames are built by mirroring rather
 than rendering, so they match exactly and cost no extra tiles.
 
 - `lossless.py` spins the icosahedron around a 5-fold axis. The view
-  repeats every 72 degrees, and it picks the most frames per period
-  that fit beside the background: 60, so 1.2 degree steps at 60 fps,
-  in 245 tiles.
+  repeats every 72 degrees. With only three shades a turning face
+  would jump from one to the next, so near each threshold a 2x2
+  ordered dither fades it across in 25% steps. Dithering happens
+  before mirroring, so mirrored frames stay exact flips. It picks the
+  most frames per period that fit beside the background: 44, so 1.6
+  degree steps at 60 fps, in 230 tiles.
 - `lossy.py` spins a tilted torus in 96 frames at 60 fps, which
   needs 559 distinct tiles. Lloyd iterations pick the 235 tiles and
   flips that minimize the squared luminance error, see `cluster.py`.

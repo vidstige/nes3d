@@ -2,7 +2,8 @@
 
 Spinning around a 5-fold axis repeats every 72 degrees, and the mirror
 planes through that axis make the second half of each period the
-mirror image of the first. Uses as many frames per period as fit
+mirror image of the first. Shades are dithered before mirroring, so
+mirrored frames stay exact flips. Uses as many frames per period as fit
 beside the studio background's tiles. Usage: lossless.py OUT_DIR
 """
 from __future__ import annotations
@@ -19,10 +20,11 @@ from nametable import nametable
 from obj_io import load_obj
 from raster import render
 from rotation import orbit, rotation
-from shades import quantize, thresholds
+from shades import dither, thresholds
 from studio import studio
 
 MAX_FRAMES = 60
+BAND = 0.04  # shade range around each threshold that is dithered
 
 
 def five_fold_up(mesh: Mesh) -> Mesh:
@@ -34,9 +36,9 @@ def five_fold_up(mesh: Mesh) -> Mesh:
 
 def encode(mesh: Mesh, n: int) -> Encoding:
     o = Orbit(frames=n, period=2 * np.pi / 5, hmirror=True, vmirror=False)
-    images = frames(o, lambda a: render(mesh, orbit(a), 64, 31))
-    t = thresholds(images)
-    return dedup.encode([quantize(im, t) for im in images])
+    shade = lambda a: render(mesh, orbit(a), 64, 31)
+    t = thresholds(frames(o, shade))
+    return dedup.encode(frames(o, lambda a: dither(shade(a), t, BAND)))
 
 
 def main(out_dir: str):
