@@ -25,6 +25,6 @@ def write_assets(out_dir: str, encoding: Encoding, nt: Nametable,
     write(os.path.join(out_dir, 'chr1.chr'), second)
     write(os.path.join(out_dir, 'lookup.bin'), write_lookup(placements))
     write(os.path.join(out_dir, 'nametable.bin'), write_nametable(nt, base))
-    write(os.path.join(out_dir, 'palette.bin'), write_palette())
+    write(os.path.join(out_dir, 'palette.bin'), write_palette(nt.colors))
     inc = write_inc(len(placements), delay)
     write(os.path.join(out_dir, 'anim.inc'), inc.encode())

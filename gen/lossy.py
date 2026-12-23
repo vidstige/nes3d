@@ -10,11 +10,11 @@ import numpy as np
 import cluster
 from animation import Orbit, frames
 from assets_io import write_assets
-from background import background
 from chr_io import sprite_budget
 from mesh import transformed, unit
 from nametable import nametable
 from raster import render
+from ripple import ripple
 from rotation import orbit, rotation
 from shades import quantize, thresholds
 from tiles import assemble
@@ -32,7 +32,7 @@ def main(out_dir: str):
     images = frames(ORBIT, lambda a: render(mesh, orbit(a), 64, 31))
     t = thresholds(images)
     levels = [quantize(im, t) for im in images]
-    nt = nametable(background())
+    nt = nametable(ripple())
     budget = sprite_budget(len(nt.tiles))
     tiles, placements = cluster.encode(levels, budget, LUMINANCE)
     wrong = np.mean([assemble(tiles, p) != f

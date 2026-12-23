@@ -12,7 +12,6 @@ import numpy as np
 import dedup
 from animation import Orbit, frames
 from assets_io import write_assets
-from background import background
 from chr_io import sprite_budget
 from dedup import Encoding
 from mesh import Mesh, transformed, unit
@@ -21,6 +20,7 @@ from obj_io import load_obj
 from raster import render
 from rotation import orbit, rotation
 from shades import quantize, thresholds
+from ripple import ripple
 
 MAX_FRAMES = 60
 
@@ -42,7 +42,7 @@ def encode(mesh: Mesh, n: int) -> Encoding:
 def main(out_dir: str):
     path = os.path.join(os.path.dirname(__file__), 'icosaedron.obj')
     mesh = five_fold_up(unit(load_obj(path)))
-    nt = nametable(background())
+    nt = nametable(ripple())
     budget = sprite_budget(len(nt.tiles))
     encodings = (encode(mesh, n) for n in range(MAX_FRAMES, 0, -2))
     tiles, placements = next(e for e in encodings if len(e[0]) <= budget)

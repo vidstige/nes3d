@@ -12,6 +12,7 @@ class Nametable(NamedTuple):
     tiles: List[np.ndarray]  # distinct (8, 8) tiles
     names: np.ndarray  # (30, 32) index into tiles
     palettes: np.ndarray  # (15, 16) palette per 16x16 block
+    colors: List[int]  # the four background palettes
 
 
 def nametable(bg: Background) -> Nametable:
@@ -27,4 +28,4 @@ def nametable(bg: Background) -> Nametable:
                 index[key] = len(tiles)
                 tiles.append(t)
             names[r, c] = index[key]
-    return Nametable(tiles, names, bg.palettes)
+    return Nametable(tiles, names, bg.palettes, bg.colors)

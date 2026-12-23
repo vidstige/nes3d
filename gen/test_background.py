@@ -1,34 +1,37 @@
 import numpy as np
-from background import background, squares
+import pytest
+from background import BACKDROP
 from nametable import nametable
-from palette import PALETTE
+from ripple import ripple, squares
 
 
 def displayed(bg) -> np.ndarray:
     """The palette byte each background pixel shows."""
     pal = np.kron(bg.palettes, np.ones((16, 16), int))
-    return np.array(PALETTE)[4 * pal + bg.pixels]
+    return np.array(bg.colors)[4 * pal + bg.pixels]
 
 
-def test_names_reassemble_background():
-    bg = background()
+@pytest.mark.parametrize('make', [ripple])
+def test_names_reassemble_background(make):
+    bg = make()
     nt = nametable(bg)
     tiles = np.array(nt.tiles)[nt.names]
     assert (tiles.transpose(0, 2, 1, 3).reshape(240, 256) == bg.pixels).all()
 
 
-def test_swapped_palettes_show_the_checkerboard():
-    gray = np.array(PALETTE[1:3])
-    assert (displayed(background()) == gray[squares()]).all()
+@pytest.mark.parametrize('make', [ripple])
+def test_every_palette_starts_with_backdrop(make):
+    # $3F10 mirrors $3F00 and color 0 of each palette shows the backdrop
+    assert make().colors[::4] == [BACKDROP] * 4
 
 
-def test_swapping_grays_saves_tiles():
+def test_ripple_swapped_palettes_show_the_checkerboard():
+    bg = ripple()
+    assert (displayed(bg) == np.array(bg.colors[1:3])[squares()]).all()
+
+
+def test_ripple_swapping_grays_saves_tiles():
     sq = squares()
     plain = {sq[r:r + 8, c:c + 8].tobytes()
              for r in range(0, 240, 8) for c in range(0, 256, 8)}
-    assert len(nametable(background()).tiles) < len(plain)
-
-
-def test_backdrop_survives_sprite_palette_mirror():
-    # $3F10 mirrors $3F00, so writing the sprite palettes rewrites it
-    assert PALETTE[16] == PALETTE[0]
+    assert len(nametable(ripple()).tiles) < len(plain)

@@ -60,7 +60,7 @@ def test_lookup_interleaves_tile_number_and_attributes():
 def test_attribute_byte_packs_blocks_from_top_left():
     palettes = np.zeros((15, 16), np.uint8)
     palettes[:2, :2] = [[0, 1], [2, 3]]
-    nt = Nametable([], np.zeros((30, 32), int), palettes)
+    nt = Nametable([], np.zeros((30, 32), int), palettes, [])
     data = write_nametable(nt, base=200)
     assert data[0] == 200 and len(data) == 1024
     assert data[960] == 0b11100100
