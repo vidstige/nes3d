@@ -2,6 +2,9 @@
 
 Displays 3D model on a Nintendo Entertainment System (NES)
 
+![icosahedron](milestones/icosahedron.gif)
+![torus](milestones/torus.gif)
+
 ## Building
 Needs Python 3 and [nesasm](https://github.com/camsaul/nesasm). The
 Makefile creates a venv in `gen/venv`, renders and encodes the frames
@@ -23,6 +26,10 @@ To check the output without a browser, save a contact sheet of every
 40th frame:
 
     cd web && node snapshot.mjs ../build/torus.nes frames.png 160 40
+
+or record one loop, 96 frames for the torus, as a GIF:
+
+    cd web && node gif.mjs ../build/torus.nes torus.gif 96
 
 ## How it works
 The picture is a 4x8 grid of 8x16 sprites, 64x64 pixels with three

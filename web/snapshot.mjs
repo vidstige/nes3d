@@ -4,13 +4,11 @@
 // lists frames at which to tap A, comma separated.
 import fs from 'fs';
 import zlib from 'zlib';
-import * as jsnes from 'jsnes';
-import { usePalette } from './palette.js';
+import { H, W, frames as run } from './capture.js';
 
 const [rom, out, total = 600, every = 20, crop = 'full', press = '']
   = process.argv.slice(2);
 const taps = press.split(',').filter(Boolean).map(Number);
-const W = 256, H = 240;
 
 function crc32(buf) {
   let c, crc = ~0;
@@ -41,16 +39,8 @@ function png(rgb, w, h) {
 }
 
 const frames = [];
-let last;
-const nes = new jsnes.NES({ onFrame: b => { last = b.slice(); } });
-nes.loadROM(fs.readFileSync(rom));
-usePalette(nes);
-for (let i = 1; i <= total; i++) {
-  if (taps.includes(i)) nes.buttonDown(1, jsnes.Controller.BUTTON_A);
-  if (taps.includes(i - 2)) nes.buttonUp(1, jsnes.Controller.BUTTON_A);
-  nes.frame();
-  if (i % every === 0) frames.push(last);
-}
+let i = 0;
+for (const f of run(rom, total, taps)) if (++i % every === 0) frames.push(f);
 
 const [cw, ch, x0, y0, cols] =
   crop === 'center' ? [128, 128, 64, 64, 8] : [W, H, 0, 0, 4];
