@@ -1,24 +1,19 @@
-"""Static studio sweep: a seamless wall to floor backdrop in grays.
+"""Static rippled checkerboard in two grays.
 
-Light is a function of height only: the wall brightens from the dark
-top toward the object, the floor is lit just in front of it and falls
-off toward the viewer. Each pixel row orders dithers between the two
-nearest gray levels, so every tile row is one tile repeated and the
-whole screen costs at most one tile per tile row.
+A checkerboard seen through a sine warp: columns sway with height and
+rows with width, like rippled cloth. Each 16x16 attribute block may
+swap the two grays through its palette, so a block and its inverse
+share tiles; blocks pick whichever orientation adds fewer new tiles.
 """
 from __future__ import annotations
 from typing import NamedTuple
 import numpy as np
 
 H, W = 240, 256
-BAYER = np.array([
-    [0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5],
-]) / 16
-# (height, light) knots of the profile; light is in gray levels 0..3
-PROFILE = [
-    (0, 0.0), (32, 0.0), (128, 0.625), (168, 0.625), (184, 1.0),
-    (200, 1.0), (240, 0.25),
-]
+BLOCK = 16  # attribute block, one palette each
+CELL = 32  # checker square
+PERIOD = 128  # ripple wavelength
+AMPLITUDE = 8
 
 
 class Background(NamedTuple):
@@ -26,14 +21,34 @@ class Background(NamedTuple):
     palettes: np.ndarray  # (15, 16) palette per 16x16 block
 
 
-def light() -> np.ndarray:
-    """Light per pixel row, quantized to the 16 dither steps."""
-    y, level = zip(*PROFILE)
-    return np.round(np.interp(np.arange(H) + 0.5, y, level) * 16) / 16
+def squares() -> np.ndarray:
+    """Which of the two grays each pixel shows, 0 or 1."""
+    y, x = np.mgrid[0:H, 0:W] + 0.5
+    k = 2 * np.pi / PERIOD
+    u = (x + AMPLITUDE * np.sin(k * y)) // CELL
+    v = (y + AMPLITUDE * np.sin(k * x)) // CELL
+    return ((u + v) % 2).astype(np.uint8)
+
+
+def block_tiles(block: np.ndarray) -> set[bytes]:
+    return {block[i:i + 8, j:j + 8].tobytes()
+            for i in (0, 8) for j in (0, 8)}
+
+
+def orientations(sq: np.ndarray) -> np.ndarray:
+    """Per block, 1 where swapping the grays adds fewer new tiles."""
+    swap = np.zeros((H // BLOCK, W // BLOCK), np.uint8)
+    seen: set[bytes] = set()
+    for r, c in np.ndindex(swap.shape):
+        b = sq[r * BLOCK:(r + 1) * BLOCK, c * BLOCK:(c + 1) * BLOCK]
+        swap[r, c] = len(block_tiles(1 - b) - seen) < len(block_tiles(b) - seen)
+        seen |= block_tiles(b ^ swap[r, c])
+    return swap
 
 
 def background() -> Background:
-    l = light()[:, None]
-    t = np.tile(BAYER, (H // 4, W // 4))
-    px = (np.floor(l) + (l - np.floor(l) > t)).astype(np.uint8)
-    return Background(px, np.zeros((H // 16, W // 16), np.uint8))
+    """Color 1 is the first gray in palette 0 and the second in 1."""
+    sq = squares()
+    swap = orientations(sq)
+    per_pixel = np.kron(swap, np.ones((BLOCK, BLOCK), np.uint8))
+    return Background(1 + (sq ^ per_pixel), swap)

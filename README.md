@@ -31,12 +31,13 @@ for every frame a table of which tile each sprite shows and whether it
 is flipped. The main loop copies the next table into sprite memory
 right after each vblank.
 
-Behind it sits a static studio sweep from `background.py`: a dark
-gray wall that brightens toward the object and a softly lit floor,
-dithered between grays. Light varies with height only, so each tile
-row is one tile repeated and the whole screen costs 21 tiles. Those
-come out of the same 8KB as the sprite tiles, at the end of the
-second pattern table.
+Behind it sits a static rippled checkerboard from `background.py`, in
+two dark grays: a checkerboard seen through a sine warp, so columns
+sway with height and rows with width. The ripple repeats every 128
+pixels, and each 16x16 attribute block may swap the two grays through
+its palette, so a block and its inverse share tiles. The screen costs
+41 tiles. Those come out of the same 8KB as the sprite tiles, at the
+end of the second pattern table.
 
 `gen/` renders the frames with a small flat shaded rasterizer, with
 the light at the camera. The camera orbits the model's y axis, and
@@ -47,10 +48,10 @@ than rendering, so they match exactly and cost no extra tiles.
 
 - `lossless.py` spins the icosahedron around a 5-fold axis. The view
   repeats every 72 degrees, and it picks the most frames per period
-  that fit beside the background: 60, so 1.2 degree steps at 60 fps,
-  in 245 tiles.
+  that fit beside the background: 54, so 1.3 degree steps at 60 fps,
+  in 233 tiles.
 - `lossy.py` spins a tilted torus in 96 frames at 60 fps, which
-  needs 559 distinct tiles. Lloyd iterations pick the 245 tiles and
+  needs 559 distinct tiles. Lloyd iterations pick the 235 tiles and
   flips that minimize the squared luminance error, see `cluster.py`.
   About 3% of pixels end up off.
 
