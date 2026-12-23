@@ -1,26 +1,21 @@
 ;;; -*- tab-width: 2 -*-
 ;;; Animates pre-rendered 3D frames as a 4x8 grid of 8x16 sprites over
-;;; a static background. A or Select cycles the color themes.
+;;; a static background.
 
   .inesprg 1                    ; 16KB PRG
   .ineschr 1                    ; 8KB CHR
   .inesmap 0                    ; NROM
   .inesmir 1
 
-  .include "anim.inc"           ; FRAMES, FRAME_DELAY, THEMES
+  .include "anim.inc"           ; FRAMES, FRAME_DELAY
 
 PPUCTRL = %10110000             ; NMI on, 8x16 sprites, background at $1000
 PPUMASK = %00011110             ; sprites and background, no left clipping
-PRESS   = %10100000             ; A and Select, as ReadPad leaves them
 
   .zp
 LookupPointer .rs 2
 Counter       .rs 1
 Frames        .rs 1             ; incremented by NMI
-Theme         .rs 1             ; offset of the theme's palettes
-PaletteDirty  .rs 1             ; NMI loads the theme when set
-Buttons       .rs 1
-Held          .rs 1             ; buttons down last frame
 
   .code
   .bank 0
@@ -34,9 +29,6 @@ RESET:
   INX
   STX $2000                     ; NMI off
   STX $2001                     ; rendering off
-  STX Theme
-  STX PaletteDirty
-  STX Held
   BIT $2002
 VBlankWait1:                    ; PPU needs two frames to warm up
   BIT $2002
@@ -52,7 +44,19 @@ VBlankWait2:
   BIT $2002
   BPL VBlankWait2
 
-  JSR LoadPalettes
+LoadPalettes:
+  LDA $2002                     ; reset PPU address latch
+  LDA #$3F
+  STA $2006
+  LDA #$00
+  STA $2006
+  LDX #$00
+LoadPalettesLoop:
+  LDA Palette, X
+  STA $2007
+  INX
+  CPX #$20
+  BNE LoadPalettesLoop
 
 LoadNametable:
   LDA $2002
@@ -96,7 +100,11 @@ PlaceLoop:
   CPX #$80
   BNE PlaceLoop
 
-  JSR ResetScroll
+  LDA #0                        ; $2006 writes moved the scroll
+  STA $2005
+  STA $2005
+  LDA #PPUCTRL
+  STA $2000
   LDA #PPUMASK
   STA $2001
 
@@ -133,7 +141,6 @@ WaitFrame:
 WaitNMI:
   CMP Frames
   BEQ WaitNMI
-  JSR ReadPad
   DEX
   BNE WaitFrame
 
@@ -151,100 +158,22 @@ WaitNMI:
   BNE Forever
   JMP Init
 
-;; Leaves A in bit 7 of Buttons and Select in bit 5, and moves to the
-;; next theme when either goes down. Keeps X.
-ReadPad:
-  TXA
-  PHA
-  LDA #1
-  STA $4016
-  LDA #0
-  STA $4016
-  LDX #8
-ReadPadLoop:
-  LDA $4016
-  LSR A
-  ROL Buttons
-  DEX
-  BNE ReadPadLoop
-  LDA Held
-  EOR #$FF
-  AND Buttons                   ; newly pressed
-  AND #PRESS
-  BEQ ReadPadDone
-  LDA Theme
-  CLC
-  ADC #$20
-  CMP #THEMES * $20
-  BNE StoreTheme
-  LDA #0
-StoreTheme:
-  STA Theme
-  INC PaletteDirty
-ReadPadDone:
-  LDA Buttons
-  STA Held
-  PLA
-  TAX
-  RTS
-
-;; Copies the current theme's 32 palette bytes to the PPU.
-LoadPalettes:
-  LDA $2002                     ; reset PPU address latch
-  LDA #$3F
-  STA $2006
-  LDA #$00
-  STA $2006
-  LDX Theme
-  LDY #$20
-LoadPalettesLoop:
-  LDA Palettes, X
-  STA $2007
-  INX
-  DEY
-  BNE LoadPalettesLoop
-  RTS
-
-;; Writes to $2006 move the scroll position, so set it back.
-ResetScroll:
-  LDA #0
-  STA $2005
-  STA $2005
-  LDA #PPUCTRL
-  STA $2000
-  RTS
-
 NMI:
-  PHA
-  TXA
-  PHA
-  TYA
   PHA
   LDA #$00                      ; OAM DMA from $0200
   STA $2003
   LDA #$02
   STA $4014
-  LDA PaletteDirty
-  BEQ NMIDone
-  JSR LoadPalettes
-  LDA #0
-  STA PaletteDirty
-  JSR ResetScroll
-NMIDone:
   INC Frames
-  PLA
-  TAY
-  PLA
-  TAX
   PLA
   RTI
 
 Nametable:
   .incbin "nametable.bin"
 
-;; THEMES palettes of 32 bytes: four background, then four sprite.
-Palettes:
-  .incbin "palettes.bin"
+;; Four background palettes, then four sprite palettes.
+Palette:
+  .incbin "palette.bin"
 
   .bank 1
   .org $E000

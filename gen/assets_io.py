@@ -7,7 +7,7 @@ from dedup import Encoding
 from lookup_io import write_inc, write_lookup
 from nametable import Nametable
 from nametable_io import write_nametable
-from themes import THEMES, write_palettes
+from palette import write_palette
 
 
 def write(path: str, data: bytes):
@@ -25,6 +25,6 @@ def write_assets(out_dir: str, encoding: Encoding, nt: Nametable,
     write(os.path.join(out_dir, 'chr1.chr'), second)
     write(os.path.join(out_dir, 'lookup.bin'), write_lookup(placements))
     write(os.path.join(out_dir, 'nametable.bin'), write_nametable(nt, base))
-    write(os.path.join(out_dir, 'palettes.bin'), write_palettes(THEMES))
-    inc = write_inc(len(placements), delay, len(THEMES))
+    write(os.path.join(out_dir, 'palette.bin'), write_palette())
+    inc = write_inc(len(placements), delay)
     write(os.path.join(out_dir, 'anim.inc'), inc.encode())

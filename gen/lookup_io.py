@@ -18,6 +18,5 @@ def write_lookup(frames: List[List[Placement]]) -> bytes:
                  for b in (tile_number(p.tile), attributes(p)))
 
 
-def write_inc(frames: int, delay: int, themes: int) -> str:
-    return 'FRAMES = {}\nFRAME_DELAY = {}\nTHEMES = {}\n'.format(
-        frames, delay, themes)
+def write_inc(frames: int, delay: int) -> str:
+    return 'FRAMES = {}\nFRAME_DELAY = {}\n'.format(frames, delay)
